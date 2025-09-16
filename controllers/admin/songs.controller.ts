@@ -1,0 +1,106 @@
+import {Request,Response } from "express";
+import Song from "../../models/song.models";
+import Topic from "../../models/topics.modules";
+import Singer from "../../models/singer.models";
+import { systemConfig } from "../../config/config";
+
+//[GET]/admin/songs
+export const index = async (req:Request, res:Response) => {
+    const songs = await Song.find({
+            // deleted:false
+        })
+        // console.log(songs);
+    res.render("admin/pages/songs/index",{
+       pageTitle:"Quan ly bai hat",
+       songs:songs
+      });
+}
+//[GET]/admin/songs/create
+export const create = async (req:Request, res:Response) => {
+    const topics = await Topic.find({
+        status:"active",
+        deleted:false
+    }).select("id title");
+    const singer = await Singer.find({
+        deleted:false
+    }).select("fullName")
+    res.render("admin/pages/songs/create",{
+       pageTitle:"them moi bai hat",
+       topics:topics,
+       singers:singer
+      });
+}
+//[POST]/admin/songs/create
+export const createPost = async (req:Request, res:Response) => {
+    let avatar = "";
+    let audio="";
+    if(req.body.avatar){
+        avatar=req.body.avatar[0];
+    }
+    if(req.body.audio){
+        audio=req.body.audio[0];
+    }
+    const dataSong = {
+    title: req.body.title,
+    topicId:  req.body.topicId,
+    singerId:  req.body.singerId,
+    description:  req.body.description,
+    status:  req.body.status,
+    avatar:  avatar,
+    audio:audio,
+    lyrics:req.body.lyrics
+    }
+    const song = new Song(dataSong);
+    await song.save();
+    res.redirect(`/${systemConfig.prefixAdmin}/songs`);
+}
+//[GET]/admin/songs/edit/:id
+export const edit = async (req:Request, res:Response) => {
+    const id = req.params.id;
+    const songs = await Song.findOne({
+        _id:id,
+    })
+    const topics = await Topic.find({
+        deleted:false
+    }).select("title")
+    const singer = await Singer.find({
+        deleted:false
+    }).select("fullName")
+    res.render("admin/pages/songs/edit",{
+        pageTitle:"chinh sua bai hat",
+        songs:songs,
+        topics:topics,
+        singers:singer
+       });
+}
+//[Patch]/admin/songs/edit/:id
+export const editPatch = async (req:Request, res:Response) => {
+    const id = req.params.id;
+    console.log(id);
+    const dataSong = {
+    title: req.body.title,
+    topicId:  req.body.topicId,
+    singerId:  req.body.singerId,
+    description:  req.body.description,
+    status:  req.body.status,
+    lyrics:req.body.lyrics
+    }
+    if(req.body.avatar){
+        dataSong["avatar"]=req.body.avatar[0];
+    }
+    if(req.body.audio){
+        dataSong["audio"]=req.body.audio[0];
+    }
+    await Song.updateOne({
+        _id:id
+    },dataSong);
+    
+    res.redirect(`/${systemConfig.prefixAdmin}/songs/edit/${id}`);
+    // res.redirect("back");
+}
+//[DELETE]/admin/songs/delete/:id
+export const deleteSong= async (req:Request, res:Response) => {
+    const id = req.params.id;
+    await Song.deleteOne({_id:id})
+    res.redirect(`/${systemConfig.prefixAdmin}/songs`);
+}
